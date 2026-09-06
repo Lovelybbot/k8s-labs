@@ -22,7 +22,7 @@ spec:
         # Тег образа обновляет job update-manifest в CI: после каждой сборки
         # сюда коммитится SHA нового образа, а Argo CD раскатывает изменение.
         # Теги по SHA неизменяемы, поэтому достаточно IfNotPresent.
-        image: ghcr.io/lovelybbot/k8s-labs/myapp:6f1d3a909edcacf3f6cdce4ea262d8a68b8162c8
+        image: ghcr.io/lovelybbot/k8s-labs/myapp:d27fbabe4f2fe557f9a6f802055b2c1e133cd9cf
         imagePullPolicy: IfNotPresent
         env:
         - name: REDIS_URL
