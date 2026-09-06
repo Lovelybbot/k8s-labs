@@ -4,6 +4,10 @@
 Grafana, CI в GitHub Actions и GitOps-доставка через Argo CD.
 Собственный кластер на Ubuntu VM подготавливается Ansible-плейбуками.
 
+Для подготовки одной чистой Ubuntu VM непосредственно на ней доступны
+[два скрипта master/worker](infra/nodes/README.md): первый master,
+добавочный master и worker с автоматической установкой зависимостей.
+
 Для тестирования на одном компьютере есть отдельный
 [вариант Ubuntu WSL2 + kind](infra/wsl/README.md). Он запускает API, Redis,
 мониторинг и KubeSphere с отдельными портами и kubeconfig, сохраняя вариант
@@ -30,6 +34,7 @@ API содержит демонстрационные `/api/v1/data` и пост
 | `argocd/application.yaml` | GitOps-приложение, следящее за `k8s/` в `main` |
 | `.github/workflows/ci.yml` | Проверки, сборка, GHCR, Trivy, обновление Deployment |
 | `infra/ansible/` | Подготовка узлов и создание kubeadm-кластера |
+| `infra/nodes/` | Скрипты настройки чистой VM как master или worker |
 | `infra/kubesphere/` | KubeSphere Core: настройки, локальный chart, инструкция |
 | `infra/wsl/` | Изолированный локальный вариант WSL2 + kind |
 | `k8s/redis.yaml` | Redis, внутренний Service, постоянный том и NetworkPolicy |

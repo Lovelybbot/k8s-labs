@@ -54,7 +54,14 @@ jobs:
 
       - name: Lint launcher and clients
         working-directory: .
-        run: ruff check launcher.py launcher_gui.py generate_traffic.py integration/client.py infra/wsl/lab.py tests/
+        run: ruff check launcher.py launcher_gui.py generate_traffic.py integration/client.py infra/wsl/lab.py infra/nodes/node_setup.py tests/
+
+      - name: Validate VM entry scripts
+        working-directory: .
+        run: |
+          bash -n infra/nodes/master.sh infra/nodes/worker.sh
+          bash infra/nodes/master.sh --node-ip 192.168.0.201 --node-name test-master --dry-run
+          bash tests/test_node_loaders.sh
 
   validate-manifests:
     runs-on: ubuntu-latest

@@ -1,2 +1,3 @@
 # Скрипты WSL должны сохранять LF и после checkout в Windows.
 *.sh text eol=lf
+infra/nodes/node_setup.py text eol=lf

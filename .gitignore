@@ -35,6 +35,7 @@ pytest-cache-files-*/
 *.lock
 *.local
 kubeconfig
+*.join.json
 # Docker secrets and sensitive data
 **/.docker/
 **/.secrets/
