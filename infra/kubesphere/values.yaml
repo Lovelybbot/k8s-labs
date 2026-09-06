@@ -1,0 +1,13 @@
+# KubeSphere Core 4.1.3 / Helm chart 1.1.5, учебный одиночный экземпляр.
+# Совместимость с Kubernetes > 1.30 официально не гарантируется.
+ha:
+  enabled: false
+redisHA:
+  enabled: false
+console:
+  nodePort: 30880
+telemetry:
+  enabled: false
+# Расширения можно подключить позднее; существующий мониторинг остаётся отдельным.
+ksExtensionRepository:
+  enabled: false

@@ -6,11 +6,24 @@
   hosts: master
   become: true
 
+  pre_tasks:
+    - name: Проверить манифест Calico до инициализации кластера
+      vars:
+        calico_nodes: "{{ lookup('file', calico_manifest_path) | from_yaml_all | selectattr('kind', 'equalto', 'DaemonSet') | selectattr('metadata.name', 'equalto', 'calico-node') | list }}"
+        calico_containers: "{{ calico_nodes[0].spec.template.spec.containers | selectattr('name', 'equalto', 'calico-node') | list }}"
+      ansible.builtin.assert:
+        that:
+          - calico_nodes | length == 1
+          - calico_containers | length == 1
+          - calico_containers[0].env | selectattr('name', 'equalto', 'CALICO_IPV4POOL_CIDR') | selectattr('value', 'equalto', pod_network_cidr) | list | length == 1
+        fail_msg: "Подготовьте Calico с CIDR {{ pod_network_cidr }} по infra/ansible/README.md."
+      run_once: true
+
   tasks:
     - name: kubeadm init
       ansible.builtin.shell: >
         kubeadm init
-        --pod-network-cidr=10.244.0.0/16
+        --pod-network-cidr={{ pod_network_cidr }}
         --apiserver-advertise-address={{ ansible_host }}
       args:
         # След init на диске: файл существует -> кластер уже
@@ -41,6 +54,7 @@
       # register сохраняет результат команды в переменную —
       # это способ передавать данные между задачами и даже плеями
       register: join_cmd
+      no_log: true
       # команда каждый раз создаёт новый токен (живёт 24ч) — это не
       # изменение конфигурации ноды, поэтому глушим вечный "changed"
       changed_when: false
@@ -57,6 +71,7 @@
       # hostvars — доступ к переменным ДРУГОГО хоста: забираем
       # join_cmd, зарегистрированный на мастере в Play 1
       ansible.builtin.shell: "{{ hostvars[groups['master'][0]].join_cmd.stdout }}"
+      no_log: true
       args:
         # След join на worker'е — kubelet.conf
         creates: /etc/kubernetes/kubelet.conf
@@ -72,7 +87,7 @@
   tasks:
     - name: Доставить calico.yaml (подготовленный, CIDR 10.244.0.0/16)
       ansible.builtin.copy:
-        src: ~/calico.yaml          # лежит в home WSL после curl -LO
+        src: "{{ calico_manifest_path }}"
         dest: /home/k8s/calico.yaml
 
     - name: Применить Calico

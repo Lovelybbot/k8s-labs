@@ -1,5 +1,4 @@
 import os
-import sys
 import platform
 import requests
 import time
@@ -25,8 +24,8 @@ def get_service_url(service_name, default_port):
                 import socket
                 socket.gethostbyname("host.docker.internal")
                 return f"http://host.docker.internal:{default_port}"
-            except:
-                return f"http://localhost:{default_port}"
+            except OSError as exc:
+                raise RuntimeError(f"Укажите {service_name}_URL: адрес хоста Docker недоступен") from exc
         else:
             # Windows/macOS
             return f"http://host.docker.internal:{default_port}"
@@ -99,7 +98,7 @@ def main():
             call_app_api()
             time.sleep(1)
         
-        value = query_prometheus_metric("http_requests_total")
+        value = query_prometheus_metric('sum(http_requests_total{namespace="default",pod=~"myapp-.*"})')
         if value is not None:
             log(f"http_requests_total: {value}")
         

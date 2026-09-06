@@ -1,0 +1,8 @@
+# Только локальный WSL-профиль. kubesphere/ks-console:v4.1.3 больше не доступен
+# анонимно; используется закреплённый RC образ из kubespheredev.
+# Core API и controller остаются на v4.1.3 из базового chart.
+console:
+  image:
+    repository: kubespheredev/ks-console
+    tag: v4.1.3-rc.0
+    digest: sha256:ff7179b54e8a266311407fe8faf41c1a02eee2198b2d98c52ca1ed2fdae7b197

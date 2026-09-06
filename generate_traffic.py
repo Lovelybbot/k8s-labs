@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Генератор трафика API с графическим интерфейсом (Tkinter)
-Запуск: python traffic_gui.py
+Запуск: python generate_traffic.py
 """
 
 import tkinter as tk
@@ -10,9 +10,10 @@ import threading
 import requests
 import time
 import random
+import os
 from datetime import datetime
 
-API_URL = "http://localhost:30080"
+API_URL = os.getenv("APP_URL", "http://localhost:30080").rstrip("/")
 running = False
 stop_flag = False
 
@@ -273,14 +274,14 @@ class TrafficGeneratorGUI:
     def check_api_quick(self):
         """Быстрая проверка API"""
         try:
-            requests.get(f"{API_URL}/api/v1/health", timeout=2)
-            return True
-        except:
+            response = requests.get(f"{API_URL}/api/v1/health", timeout=2)
+            return response.status_code == 200
+        except requests.RequestException:
             return False
 
 def main():
     root = tk.Tk()
-    app = TrafficGeneratorGUI(root)
+    TrafficGeneratorGUI(root)
     root.mainloop()
 
 if __name__ == "__main__":

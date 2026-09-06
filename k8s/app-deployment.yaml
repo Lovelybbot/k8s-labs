@@ -24,6 +24,9 @@ spec:
         # Теги по SHA неизменяемы, поэтому достаточно IfNotPresent.
         image: ghcr.io/lovelybbot/k8s-labs/myapp:6f1d3a909edcacf3f6cdce4ea262d8a68b8162c8
         imagePullPolicy: IfNotPresent
+        env:
+        - name: REDIS_URL
+          value: redis://redis.default.svc.cluster.local:6379/0
         ports:
         - containerPort: 8000
           name: http
@@ -42,7 +45,7 @@ spec:
           periodSeconds: 10
         readinessProbe:
           httpGet:
-            path: /api/v1/health
+            path: /api/v1/ready
             port: 8000
           initialDelaySeconds: 5
           periodSeconds: 5

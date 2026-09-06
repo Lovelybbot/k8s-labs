@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wsl-traffic
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: wsl-traffic
+  template:
+    metadata:
+      labels:
+        app: wsl-traffic
+    spec:
+      containers:
+        - name: client
+          image: integration-client:wsl
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_URL
+              value: http://myapp-service.default.svc.cluster.local:8000
+            - name: PROMETHEUS_URL
+              value: http://monitoring-kube-prometheus-prometheus.monitoring.svc.cluster.local:9090
+            - name: GRAFANA_URL
+              value: http://monitoring-grafana.monitoring.svc.cluster.local
+          resources:
+            requests:
+              cpu: 25m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi

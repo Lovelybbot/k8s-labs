@@ -15,6 +15,16 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4.11-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
     defaults:
       run:
         working-directory: app
@@ -34,7 +44,17 @@ jobs:
         run: ruff check .
 
       - name: Run tests
+        env:
+          TEST_REDIS_URL: redis://localhost:6379/15
         run: python -m pytest tests/ -v
+
+      - name: Test launcher without cluster access
+        working-directory: .
+        run: python -m unittest discover -s tests -v
+
+      - name: Lint launcher and clients
+        working-directory: .
+        run: ruff check launcher.py launcher_gui.py generate_traffic.py integration/client.py infra/wsl/lab.py tests/
 
   validate-manifests:
     runs-on: ubuntu-latest
@@ -56,6 +76,22 @@ jobs:
           -schema-location default
           -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
           k8s/
+
+      - name: Set up Helm for KubeSphere rendering
+        uses: azure/setup-helm@v4
+        with:
+          version: v4.2.3
+
+      - name: Verify bundled KubeSphere chart
+        working-directory: infra/kubesphere/vendor
+        run: sha256sum --check SHA256SUMS
+
+      - name: Render KubeSphere configuration without a cluster
+        run: >-
+          helm template ks-core infra/kubesphere/vendor/ks-core-1.1.5.tgz
+          --namespace kubesphere-system
+          --values infra/kubesphere/values.yaml
+          --kube-version 1.36.2 > /tmp/kubesphere-rendered.yaml
 
   build:
     # needs: все проверки — обязательное условие; if: собираем main и релизные теги, не PR

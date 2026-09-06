@@ -13,6 +13,18 @@ env/
 venv/
 .env
 .venv
+.state/
+.pytest_cache/
+.ruff_cache/
+pytest-cache-files-*/
+# Personal Obsidian notes and architecture experiments (kept locally)
+.obsidian/
+/DEVOPS_ROADMAP.md
+/Kubernetes Lab — *.md
+/docs/Kubernetes HA*.canvas
+/docs/Kubernetes HA*.md
+/docs/Minecraft*.canvas
+/docs/Minecraft*.md
 # IDE
 .vscode/
 .idea/

@@ -1,14 +1,7 @@
+# Настройки наследуются из корня проекта.
 services:
   integration-client:
-    build: ./integration
-    container_name: api-integration-client
-    environment:
-      - APP_URL=http://localhost:30080
-      - PROMETHEUS_URL=http://localhost:30900
-      - GRAFANA_URL=http://localhost:30300
-      - GRAFANA_PASSWORD=admin123
-    restart: unless-stopped
-    stdin_open: true
-    tty: true
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    extends:
+      file: ../docker-compose.yml
+      service: integration-client
+    build: .

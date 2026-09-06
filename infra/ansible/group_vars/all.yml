@@ -1,0 +1,6 @@
+---
+# Пути на Ansible-контроллере (WSL/Linux), можно переопределить через -e.
+# Локальные артефакты используются из-за недоступности CDN из VM.
+k8s_debs_dir: "{{ lookup('env', 'HOME') }}/k8s-debs"
+calico_manifest_path: "{{ lookup('env', 'HOME') }}/calico.yaml"
+pod_network_cidr: "10.244.0.0/16"

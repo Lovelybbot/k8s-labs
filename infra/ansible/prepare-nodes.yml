@@ -3,6 +3,27 @@
   hosts: all
   become: true
 
+  pre_tasks:
+    - name: Проверить набор пакетов на Ansible-контроллере
+      ansible.builtin.find:
+        paths: "{{ k8s_debs_dir }}"
+        patterns: "*.deb"
+      delegate_to: localhost
+      become: false
+      run_once: true
+      register: local_debs
+
+    - name: Проверить наличие основных компонентов до изменения нод
+      ansible.builtin.assert:
+        that:
+          - local_debs.files | selectattr('path', 'search', '/kubeadm_') | list | length > 0
+          - local_debs.files | selectattr('path', 'search', '/kubelet_') | list | length > 0
+          - local_debs.files | selectattr('path', 'search', '/kubectl_') | list | length > 0
+          - local_debs.files | selectattr('path', 'search', '/cri-tools_') | list | length > 0
+          - local_debs.files | selectattr('path', 'search', '/kubernetes-cni_') | list | length > 0
+        fail_msg: "Подготовьте .deb по infra/ansible/README.md или задайте k8s_debs_dir через -e."
+      run_once: true
+
   handlers:
     # Хэндлер выполняется ОДИН раз в конце игры и только если
     # хоть одна задача с notify реально что-то изменила
@@ -64,6 +85,7 @@
       args:
         # "если файл уже есть — не выполнять": идемпотентность для shell
         creates: /etc/containerd/config.toml
+      notify: Restart containerd
 
     - name: cgroups через systemd (грабли №1)
       ansible.builtin.replace:
@@ -78,7 +100,7 @@
     # В /tmp, а не в home: пользователь _apt не умеет читать /home/*
     - name: Скопировать .deb-пакеты на ноду
       ansible.builtin.copy:
-        src: ~/k8s-debs/
+        src: "{{ k8s_debs_dir }}/"
         dest: /tmp/k8s-debs/
 
     - name: Установить пакеты Kubernetes

@@ -12,6 +12,17 @@ import sys
 import os
 import platform
 import webbrowser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+APP_URL = os.getenv("APP_URL", "http://localhost:30080").rstrip("/")
+PROMETHEUS_URL = os.getenv("PROMETHEUS_URL", "http://localhost:30900").rstrip("/")
+GRAFANA_URL = os.getenv("GRAFANA_URL", "http://localhost:30300").rstrip("/")
+KUBESPHERE_URL = os.getenv("KUBESPHERE_URL", "http://localhost:30880").rstrip("/")
+
+
+def launcher_command(action):
+    return [sys.executable, "-u", str(ROOT / "launcher.py"), action]
 
 class LauncherGUI:
     def __init__(self, root):
@@ -74,26 +85,28 @@ class LauncherGUI:
         links_row1 = ttk.Frame(links_frame)
         links_row1.pack(fill=tk.X, pady=(0, 5))
         
-        self.api_btn = ttk.Button(links_row1, text="📱 API (30080)", command=lambda: webbrowser.open("http://localhost:30080/docs"), width=20)
+        self.api_btn = ttk.Button(links_row1, text="📱 API", command=lambda: webbrowser.open(f"{APP_URL}/docs"), width=20)
         self.api_btn.pack(side=tk.LEFT, padx=5)
         
-        self.prometheus_btn = ttk.Button(links_row1, text="📊 Prometheus (30900)", command=lambda: webbrowser.open("http://localhost:30900"), width=20)
+        self.prometheus_btn = ttk.Button(links_row1, text="📊 Prometheus", command=lambda: webbrowser.open(PROMETHEUS_URL), width=20)
         self.prometheus_btn.pack(side=tk.LEFT, padx=5)
         
-        self.grafana_btn = ttk.Button(links_row1, text="📈 Grafana (30300)", command=lambda: webbrowser.open("http://localhost:30300"), width=20)
+        self.grafana_btn = ttk.Button(links_row1, text="📈 Grafana", command=lambda: webbrowser.open(GRAFANA_URL), width=20)
         self.grafana_btn.pack(side=tk.LEFT, padx=5)
+
+        ttk.Button(links_row1, text="KubeSphere", command=lambda: webbrowser.open(KUBESPHERE_URL), width=20).pack(side=tk.LEFT, padx=5)
         
         # Вторая строка ссылок
         links_row2 = ttk.Frame(links_frame)
         links_row2.pack(fill=tk.X)
         
-        self.swagger_btn = ttk.Button(links_row2, text="📚 Swagger UI", command=lambda: webbrowser.open("http://localhost:30080/docs"), width=20)
+        self.swagger_btn = ttk.Button(links_row2, text="📚 Swagger UI", command=lambda: webbrowser.open(f"{APP_URL}/docs"), width=20)
         self.swagger_btn.pack(side=tk.LEFT, padx=5)
         
-        self.redoc_btn = ttk.Button(links_row2, text="📖 ReDoc", command=lambda: webbrowser.open("http://localhost:30080/redoc"), width=20)
+        self.redoc_btn = ttk.Button(links_row2, text="📖 ReDoc", command=lambda: webbrowser.open(f"{APP_URL}/redoc"), width=20)
         self.redoc_btn.pack(side=tk.LEFT, padx=5)
         
-        self.metrics_btn = ttk.Button(links_row2, text="📊 Metrics", command=lambda: webbrowser.open("http://localhost:30080/metrics"), width=20)
+        self.metrics_btn = ttk.Button(links_row2, text="📊 Metrics", command=lambda: webbrowser.open(f"{APP_URL}/metrics"), width=20)
         self.metrics_btn.pack(side=tk.LEFT, padx=5)
         
         # ===== СТАТУС =====
@@ -173,10 +186,13 @@ class LauncherGUI:
         try:
             process = subprocess.Popen(
                 cmd,
-                shell=True,
+                shell=False,
+                cwd=ROOT,
+                env={**os.environ, "PYTHONIOENCODING": "utf-8"},
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
+                encoding="utf-8",
                 bufsize=1
             )
             
@@ -220,22 +236,22 @@ class LauncherGUI:
         self.set_status("Запуск стенда...")
         
         def run():
-            success = self.run_command("python launcher.py --start", "Запуск Kubernetes Lab")
+            success = self.run_command(launcher_command("--start"), "Запуск Kubernetes Lab")
             
             self.stop_progress()
             self.running = False
             self.start_btn.config(state=tk.NORMAL)
-            self.stop_btn.config(state=tk.DISABLED)
+            self.stop_btn.config(state=tk.NORMAL)
             self.clean_btn.config(state=tk.NORMAL)
             self.clean_all_btn.config(state=tk.NORMAL)
             
             if success:
                 self.set_status("Стенд запущен")
                 self.log("\n✅ Стенд успешно запущен!", "success")
-                self.log("📱 API: http://localhost:30080", "info")
-                self.log("📊 Prometheus: http://localhost:30900", "info")
-                self.log("📈 Grafana: http://localhost:30300 (admin/admin123)", "info")
-                self.log("📚 Swagger: http://localhost:30080/docs", "info")
+                self.log(f"📱 API: {APP_URL}", "info")
+                self.log(f"📊 Prometheus: {PROMETHEUS_URL}", "info")
+                self.log(f"📈 Grafana: {GRAFANA_URL}", "info")
+                self.log(f"📚 Swagger: {APP_URL}/docs", "info")
             else:
                 self.set_status("Ошибка запуска")
                 self.log("\n❌ Ошибка при запуске стенда", "error")
@@ -248,10 +264,9 @@ class LauncherGUI:
         self.start_progress()
         
         def run():
-            self.run_command("docker-compose down", "Остановка интеграционного клиента")
+            success = self.run_command(launcher_command("--client-stop"), "Остановка интеграционного клиента")
             self.stop_progress()
-            self.set_status("Клиент остановлен")
-            self.log("\n✅ Интеграционный клиент остановлен", "success")
+            self.set_status("Клиент остановлен" if success else "Ошибка остановки клиента")
         
         threading.Thread(target=run, daemon=True).start()
     
@@ -261,11 +276,11 @@ class LauncherGUI:
         self.start_progress()
         
         def run():
-            self.run_command("docker-compose down", "Остановка клиента")
-            self.run_command("docker-compose up -d", "Запуск клиента")
+            success = self.run_command(launcher_command("--client-stop"), "Остановка клиента")
+            if success:
+                success = self.run_command(launcher_command("--client-start"), "Запуск клиента")
             self.stop_progress()
-            self.set_status("Клиент перезапущен")
-            self.log("\n✅ Интеграционный клиент перезапущен", "success")
+            self.set_status("Клиент перезапущен" if success else "Ошибка перезапуска клиента")
         
         threading.Thread(target=run, daemon=True).start()
     
@@ -276,32 +291,28 @@ class LauncherGUI:
             self.start_progress()
             
             def run():
-                self.run_command("python launcher.py --clean", "Частичная очистка")
+                success = self.run_command(launcher_command("--clean"), "Частичная очистка")
                 self.stop_progress()
-                self.set_status("Частичная очистка завершена")
-                self.log("\n✅ Частичная очистка завершена", "success")
-                self.log("Мониторинг (Prometheus + Grafana) остался", "info")
+                self.set_status("Частичная очистка завершена" if success else "Ошибка очистки")
             
             threading.Thread(target=run, daemon=True).start()
     
     def clean_all(self):
         """Полная очистка"""
-        if messagebox.askyesno("Подтверждение", "Полная очистка удалит ВСЁ (приложение, клиент, мониторинг, образы). Продолжить?"):
+        if messagebox.askyesno("Подтверждение", "Удалить приложение, клиент и namespace monitoring со всеми его данными?"):
             self.set_status("Полная очистка...")
             self.start_progress()
             
             def run():
-                self.run_command("python launcher.py --clean-all", "Полная очистка")
+                success = self.run_command(launcher_command("--clean-all"), "Полная очистка")
                 self.stop_progress()
-                self.set_status("Полная очистка завершена")
-                self.log("\n✅ Полная очистка завершена", "success")
-                self.log("Все ресурсы удалены", "info")
+                self.set_status("Полная очистка завершена" if success else "Ошибка очистки")
             
             threading.Thread(target=run, daemon=True).start()
 
 def main():
     root = tk.Tk()
-    app = LauncherGUI(root)
+    LauncherGUI(root)
     root.mainloop()
 
 if __name__ == "__main__":
